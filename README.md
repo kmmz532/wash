@@ -108,4 +108,4 @@ VS Code Workspace APIへ接続するファイルシステム、Pseudoterminalと
 - stdin / stdout / stderrのストリーム表現と非同期処理
 - Workspaceのマウント、読み書き権限、ユーザー確認のUI
 
-現時点では、just-bashを利用したシェルと、外部ファイルシステムのマウントまで実装している。
+Wash本体は、just-bashを利用したシェルと外部ファイルシステムのマウントを実装している。vscode-washでは `/etc`、`/home`、`/usr/bin` を拡張ストレージにマウントし、`wash.workspaceMount` でワークスペースへのアクセスを制御できる。永続領域での実行権限の保存と、対話的な標準入出力は未実装。

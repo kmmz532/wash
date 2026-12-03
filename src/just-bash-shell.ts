@@ -22,7 +22,12 @@ export async function createJustBashShell(options: JustBashShellOptions = {}): P
 
   const customCommands = (options.commands ?? []).map((command) =>
     defineCommand(command.name, (args, ctx) =>
-      command.run(args, { cwd: ctx.cwd, env: Object.fromEntries(ctx.env), stdin: decodeLatin1Bytes(ctx.stdin as unknown as string) }),
+      command.run(args, {
+        cwd: ctx.cwd,
+        env: Object.fromEntries(ctx.env),
+        stdin: decodeLatin1Bytes(ctx.stdin as unknown as string),
+        signal: ctx.signal,
+      }),
     ),
   );
 

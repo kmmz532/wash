@@ -17,6 +17,7 @@ export interface WashCommandContext {
   cwd: string;
   env: Record<string, string>;
   stdin: string;
+  signal?: AbortSignal;
 }
 
 export interface WashCommand {

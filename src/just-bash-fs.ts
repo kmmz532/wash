@@ -15,6 +15,7 @@ const MESSAGES: Record<string, string> = {
   ENOTEMPTY: "directory not empty",
   ENOSYS: "function not implemented",
   EIO: "i/o error",
+  EINVAL: "invalid argument",
 };
 
 function fsError(code: string, op: string, path: string): Error {
@@ -132,6 +133,12 @@ export class JustBashFsAdapter implements IFileSystem {
       return;
     }
     if (!options?.recursive) throw fsError("EISDIR", "cp", src);
+    const sourcePath = normalize(src);
+    const destinationPath = normalize(dest);
+    const sourcePrefix = sourcePath === "/" ? "/" : sourcePath + "/";
+    if (destinationPath === sourcePath || destinationPath.startsWith(sourcePrefix)) {
+      throw fsError("EINVAL", "cp", dest);
+    }
     await this.mkdir(dest, { recursive: true });
     for (const name of await this.readdir(src)) {
       await this.cp(join(src, name), join(dest, name), options);

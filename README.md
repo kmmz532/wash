@@ -2,7 +2,7 @@
 
 **Wash（Web Unix-like Shell）** は、ブラウザ内で動作する軽量なUNIX風シェルを目指すプロジェクト。
 
-現在はLike-Cリポジトリ内に仮置きしている。将来的には独立したリポジトリへ分離する。
+このリポジトリはVS Codeに依存しないシェル本体を提供する。VS Codeのターミナルとの接続とワークスペースのマウントは [vscode-wash](https://github.com/kmmz532/vscode-wash) が担当する。
 
 ## 基本方針
 
@@ -89,10 +89,11 @@ echo "Hello from my command!"
 
 Wash側では次の機能を実装する。
 
-- /workspace をVS Code Workspace APIへ接続するファイルシステム
+- 外部のファイルシステムをマウントするためのインターフェース（`WashFileSystem`）
 - /etc、/home、/usr/bin の永続化
-- Like-Cのコンパイラなど、利用側が追加するコマンドの登録
-- VS CodeのPseudoterminalとの接続、行編集、コマンド履歴
+- 利用側が追加するコマンドの登録（`WashCommand`）
+
+VS Code Workspace APIへ接続するファイルシステム、Pseudoterminalとの接続、行編集、コマンド履歴はvscode-washで実装する。
 
 ## アーキテクチャの方向性
 
@@ -100,7 +101,6 @@ Wash側では次の機能を実装する。
 - 仮想ファイルシステムへのアクセスは抽象化し、ストレージ実装とWorkspaceマウントを分離する。
 - コマンドは共通の実行コンテキストを受け取り、stdin / stdout / stderrを通じて連携する。
 - Like-Cなどの利用側は、必要に応じて専用コマンドを追加できるようにする。
-- VS Code連携ではPseudoterminal APIを利用し、標準ターミナルUIと接続する方向で検討する。
 
 ## 未決定事項
 
@@ -108,4 +108,4 @@ Wash側では次の機能を実装する。
 - stdin / stdout / stderrのストリーム表現と非同期処理
 - Workspaceのマウント、読み書き権限、ユーザー確認のUI
 
-現時点では、just-bashを利用したシェルをVS Code for Webのターミナルで動作させる段階まで実装している。
+現時点では、just-bashを利用したシェルと、外部ファイルシステムのマウントまで実装している。

@@ -1,10 +1,14 @@
-import { Bash, defineCommand, InMemoryFs, MountableFs, type IFileSystem } from "just-bash";
+import { Bash, defineCommand, InMemoryFs, MountableFs } from "just-bash";
+import type { WashFileSystem } from "./fs";
+import { JustBashFsAdapter } from "./just-bash-fs";
 import type { ExecResult, WashCommand, WashShell } from "./shell";
 
 export interface JustBashShellOptions {
   /** パスとFSの組。例: { "/workspace": workspaceFs } */
-  mounts?: Record<string, IFileSystem>;
+  mounts?: Record<string, WashFileSystem>;
   commands?: WashCommand[];
+  /** 起動時のカレントディレクトリ。省略時はホームディレクトリ。 */
+  cwd?: string;
 }
 
 const HOME = "/home/user";
@@ -13,7 +17,7 @@ const HOME = "/home/user";
 export async function createJustBashShell(options: JustBashShellOptions = {}): Promise<WashShell> {
   const fs = new MountableFs({ base: new InMemoryFs() });
   for (const [path, mounted] of Object.entries(options.mounts ?? {})) {
-    fs.mount(path, mounted);
+    fs.mount(path, new JustBashFsAdapter(mounted));
   }
 
   const customCommands = (options.commands ?? []).map((command) =>
@@ -22,15 +26,14 @@ export async function createJustBashShell(options: JustBashShellOptions = {}): P
     ),
   );
 
-  const bash = new Bash({
-    fs,
-    cwd: HOME,
-    env: { HOME, USER: "user", PATH: `${HOME}/bin:/usr/bin:/bin` },
-    customCommands,
-  });
+  const bash = new Bash({ fs, cwd: HOME, 
+    env: { HOME, USER: "user", PATH: `${HOME}/bin:/usr/bin:/bin` }, customCommands });
+
   await bash.exec(`mkdir -p /tmp /etc ${HOME}/bin`);
 
   let env = bash.getEnv();
+  if (options.cwd)
+    env = (await bash.exec(`cd ${quote(options.cwd)}`, { env, replaceEnv: true, cwd: env.PWD })).env;
 
   return {
     get cwd() {
@@ -47,4 +50,8 @@ export async function createJustBashShell(options: JustBashShellOptions = {}): P
 /** just-bashのstdin（1文字1バイトの文字列）をUTF-8として復号する。 */
 function decodeLatin1Bytes(bytes: string): string {
   return new TextDecoder().decode(Uint8Array.from(bytes, (c) => c.charCodeAt(0)));
+}
+
+function quote(text: string): string {
+  return `'${text.replace(/'/g, "'\\''")}'`;
 }

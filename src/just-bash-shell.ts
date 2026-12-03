@@ -1,0 +1,50 @@
+import { Bash, defineCommand, InMemoryFs, MountableFs, type IFileSystem } from "just-bash";
+import type { ExecResult, WashCommand, WashShell } from "./shell";
+
+export interface JustBashShellOptions {
+  /** パスとFSの組。例: { "/workspace": workspaceFs } */
+  mounts?: Record<string, IFileSystem>;
+  commands?: WashCommand[];
+}
+
+const HOME = "/home/user";
+
+/** just-bashを利用したWashShellの実装。just-bashへの依存はこのファイルに閉じ込める。 */
+export async function createJustBashShell(options: JustBashShellOptions = {}): Promise<WashShell> {
+  const fs = new MountableFs({ base: new InMemoryFs() });
+  for (const [path, mounted] of Object.entries(options.mounts ?? {})) {
+    fs.mount(path, mounted);
+  }
+
+  const customCommands = (options.commands ?? []).map((command) =>
+    defineCommand(command.name, (args, ctx) =>
+      command.run(args, { cwd: ctx.cwd, env: Object.fromEntries(ctx.env), stdin: decodeLatin1Bytes(ctx.stdin as unknown as string) }),
+    ),
+  );
+
+  const bash = new Bash({
+    fs,
+    cwd: HOME,
+    env: { HOME, USER: "user", PATH: `${HOME}/bin:/usr/bin:/bin` },
+    customCommands,
+  });
+  await bash.exec(`mkdir -p /tmp /etc ${HOME}/bin`);
+
+  let env = bash.getEnv();
+
+  return {
+    get cwd() {
+      return env.PWD ?? HOME;
+    },
+    async exec(line: string, signal?: AbortSignal): Promise<ExecResult> {
+      const result = await bash.exec(line, { env, replaceEnv: true, cwd: env.PWD, signal });
+      env = result.env;
+      return { stdout: result.stdout, stderr: result.stderr, exitCode: result.exitCode };
+    },
+  };
+}
+
+/** just-bashのstdin（1文字1バイトの文字列）をUTF-8として復号する。 */
+function decodeLatin1Bytes(bytes: string): string {
+  return new TextDecoder().decode(Uint8Array.from(bytes, (c) => c.charCodeAt(0)));
+}

@@ -1,0 +1,12 @@
+{
+  "name": "wash",
+  "version": "0.0.1",
+  "description": "Web UNIX Shell",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "dependencies": {
+    "just-bash": "3.6.1"
+  }
+}

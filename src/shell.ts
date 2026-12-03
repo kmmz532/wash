@@ -5,9 +5,14 @@ export interface ExecResult {
   exitCode: number;
 }
 
+export interface WashTerminal {
+  readLine(): Promise<string | null>;
+  write(text: string): void;
+}
+
 export interface WashShell {
   /** 1行分のコマンドを実行する。cd や export の結果は次の実行へ引き継ぐ。 */
-  exec(line: string, signal?: AbortSignal): Promise<ExecResult>;
+  exec(line: string, signal?: AbortSignal, terminal?: WashTerminal): Promise<ExecResult>;
   /** 現在のカレントディレクトリ。 */
   readonly cwd: string;
 }
@@ -17,6 +22,8 @@ export interface WashCommandContext {
   cwd: string;
   env: Record<string, string>;
   stdin: string;
+  /** Available when the command is connected directly to the terminal. */
+  terminal?: WashTerminal;
   signal?: AbortSignal;
 }
 

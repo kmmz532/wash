@@ -1,7 +1,7 @@
 import { Bash, defineCommand, InMemoryFs, MountableFs } from "just-bash";
 import type { WashFileSystem } from "./fs";
 import { JustBashFsAdapter } from "./just-bash-fs";
-import type { ExecResult, WashCommand, WashShell } from "./shell";
+import type { ExecResult, WashCommand, WashShell, WashTerminal } from "./shell";
 
 export interface JustBashShellOptions {
   /** パスとFSの組。例: { "/workspace": workspaceFs } */
@@ -13,12 +13,19 @@ export interface JustBashShellOptions {
 
 const HOME = "/home/user";
 
+// Only standalone commands with literal arguments can stream to the terminal.
+const literalWord = /(?:[^\s;&|<>(){}$'"`\\#!~*?=]|'[^'\r\n]*'|"[^"`$\\\r\n]*")+/;
+const directCommand = new RegExp(`^[ \\t]*${literalWord.source}(?:[ \\t]+${literalWord.source})*[ \\t]*$`);
+
 /** just-bashを利用したWashShellの実装。just-bashへの依存はこのファイルに閉じ込める。 */
 export async function createJustBashShell(options: JustBashShellOptions = {}): Promise<WashShell> {
   const fs = new MountableFs({ base: new InMemoryFs() });
   for (const [path, mounted] of Object.entries(options.mounts ?? {})) {
     fs.mount(path, new JustBashFsAdapter(mounted));
   }
+
+  let activeTerminal: WashTerminal | undefined;
+  let pending: Promise<unknown> = Promise.resolve();
 
   const customCommands = (options.commands ?? []).map((command) =>
     defineCommand(command.name, (args, ctx) =>
@@ -27,6 +34,7 @@ export async function createJustBashShell(options: JustBashShellOptions = {}): P
         env: Object.fromEntries(ctx.env),
         stdin: decodeLatin1Bytes(ctx.stdin as unknown as string),
         signal: ctx.signal,
+        terminal: ctx.stdinProvided || ctx.stdinUnavailable ? undefined : activeTerminal,
       }),
     ),
   );
@@ -44,10 +52,20 @@ export async function createJustBashShell(options: JustBashShellOptions = {}): P
     get cwd() {
       return env.PWD ?? HOME;
     },
-    async exec(line: string, signal?: AbortSignal): Promise<ExecResult> {
-      const result = await bash.exec(line, { env, replaceEnv: true, cwd: env.PWD, signal });
-      env = result.env;
-      return { stdout: result.stdout, stderr: result.stderr, exitCode: result.exitCode };
+    exec(line, signal, terminal): Promise<ExecResult> {
+      const result = pending.then(async () => {
+        signal?.throwIfAborted();
+        activeTerminal = terminal && directCommand.test(line) ? terminal : undefined;
+        try {
+          const result = await bash.exec(line, { env, replaceEnv: true, cwd: env.PWD, signal });
+          env = result.env;
+          return { stdout: result.stdout, stderr: result.stderr, exitCode: result.exitCode };
+        } finally {
+          activeTerminal = undefined;
+        }
+      });
+      pending = result.catch(() => {});
+      return result;
     },
   };
 }

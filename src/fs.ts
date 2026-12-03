@@ -5,6 +5,7 @@
 export interface WashFileSystem {
   readonly readOnly?: boolean;
   stat(path: string): Promise<WashFileStat>;
+  chmod?(path: string, mode: number): Promise<void>;
   readFile(path: string): Promise<Uint8Array>;
   writeFile(path: string, data: Uint8Array): Promise<void>;
   readDirectory(path: string): Promise<[name: string, type: WashFileType][]>;
@@ -19,6 +20,7 @@ export interface WashFileStat {
   type: WashFileType;
   size: number;
   mtime: Date;
+  mode?: number;
 }
 
 export type WashFsErrorCode = "ENOENT" | "EEXIST" | "ENOTDIR" | "EISDIR" | "EACCES" | "EROFS" | "ENOTEMPTY" | "EIO";

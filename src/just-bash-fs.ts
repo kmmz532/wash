@@ -158,8 +158,14 @@ export class JustBashFsAdapter implements IFileSystem {
     return [];
   }
 
-  async chmod(path: string): Promise<void> {
-    await this.stat(path);
+  async chmod(path: string, mode: number): Promise<void> {
+    this.writable("chmod", path);
+    const chmod = this.fs.chmod;
+    if (chmod) {
+      await this.call("chmod", path, () => chmod.call(this.fs, path, mode));
+    } else {
+      await this.stat(path);
+    }
   }
 
   async symlink(_target: string, linkPath: string): Promise<void> {
@@ -190,7 +196,7 @@ function toFsStat(stat: WashFileStat): FsStat {
     isFile: !isDirectory,
     isDirectory,
     isSymbolicLink: false,
-    mode: isDirectory ? 0o755 : 0o644,
+    mode: stat.mode ?? (isDirectory ? 0o755 : 0o644),
     size: stat.size,
     mtime: stat.mtime,
   };

@@ -7,6 +7,9 @@ export interface TerminalLineInputOptions {
    * 一度も読まれなかった入力は end() が返すので、呼び出し側でシェルへ戻せる。既定は false。
    */
   holdTypeahead?: boolean;
+  /** 端末の列数と行数。端末の大きさが変わったら columns、rows を更新する。 */
+  columns?: number;
+  rows?: number;
 }
 
 /**
@@ -19,9 +22,15 @@ export class TerminalLineInput implements WashTerminal {
   private readonly queued: string[] = [];
   private waiting?: (line: string | null) => void;
   private typeahead: string | undefined;
+  /** 端末の列数。ホストが端末の大きさの変更に合わせて更新する。 */
+  columns?: number;
+  /** 端末の行数。ホストが端末の大きさの変更に合わせて更新する。 */
+  rows?: number;
 
   constructor(readonly write: (text: string) => void, options: TerminalLineInputOptions = {}) {
     this.typeahead = options.holdTypeahead ? "" : undefined;
+    this.columns = options.columns;
+    this.rows = options.rows;
   }
 
   readLine(): Promise<string | null> {

@@ -7,9 +7,17 @@ export interface ExecResult {
   exitCode: number;
 }
 
+/**
+ * コマンドが直接接続された端末。ホストが実装するため、メンバーの追加は任意のメンバーで行う。
+ * コマンドは任意のメンバーの有無を確かめてから利用する。
+ */
 export interface WashTerminal {
   readLine(): Promise<string | null>;
   write(text: string): void;
+  /** 端末の列数。ホストが知らない場合は undefined。 */
+  readonly columns?: number;
+  /** 端末の行数。ホストが知らない場合は undefined。 */
+  readonly rows?: number;
 }
 
 export interface ShellExecResult extends ExecResult {

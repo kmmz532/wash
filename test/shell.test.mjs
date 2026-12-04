@@ -346,3 +346,20 @@ test("reads terminal lines with wide characters and typeahead", async () => {
   assert.equal(await read.readLine(), "42\n");
   assert.equal(read.end(), "");
 });
+
+test("passes the terminal size to a command connected to the terminal", async () => {
+  const { TerminalLineInput } = await import("../src/terminal.ts");
+  const shell = await createJustBashShell({
+    commands: [{
+      name: "size",
+      async run(_args, { terminal }) {
+        return { stdout: `${terminal?.columns}x${terminal?.rows}`, stderr: "", exitCode: 0 };
+      },
+    }],
+  });
+  const input = new TerminalLineInput(() => {}, { columns: 80, rows: 24 });
+  assert.equal((await shell.exec("size", undefined, input)).stdout, "80x24");
+  input.columns = 120;
+  assert.equal((await shell.exec("size", undefined, input)).stdout, "120x24");
+  assert.equal((await shell.exec("size | cat", undefined, input)).stdout, "undefinedxundefined");
+});

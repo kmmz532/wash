@@ -15,10 +15,12 @@ const shell = await createJustBashShell({
 const { stdout, stderr, exitCode } = await shell.exec("ll /tmp");
 ```
 
-初回版は Git タグ `v0.0.1` として配布します。利用側は `github:kmmz532/wash#<commit>` の形でタグのコミットを固定できます。エントリーポイントは TypeScript です。
+Git タグ（`v0.0.1` など）として配布します。利用側は `github:kmmz532/wash#v0.0.2` のようにタグを指定して固定します。エントリーポイントは TypeScript です。
 
 - `commands` で追加コマンド、`mounts` でホストのファイルシステムを渡せます。
 - `exec(line, signal, terminal)` に中断シグナルと対話端末を渡せます。パイプやリダイレクトの入力は文字列で受け取ります。
+- `exec` の結果の `exited` は、`ls; exit` のように行の中の `exit` でシェルが終了したときに `true` になります。前の行の終了コードは `$?` で参照できます。
+- `complete(text)` は、カーソルより前の入力からコマンド名またはパスの補完候補を返します。
 - `aliases` は新規シェルへ渡す既定値です。シェル内で追加・解除した別名はそのシェルで有効です。
 
 [入出力とマウントの仕様](docs/shell-io-and-mounts.md)

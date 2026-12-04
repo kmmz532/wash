@@ -214,15 +214,23 @@ function toFsStat(stat: WashFileStat): FsStat {
 function encode(content: FileContent, encoding?: Encoding): Uint8Array {
   if (typeof content !== "string") return content;
   if (encoding === "binary" || encoding === "latin1") return Uint8Array.from(content, (c) => c.charCodeAt(0));
+  if (encoding === "ascii") return Uint8Array.from(content, (c) => c.charCodeAt(0) & 0x7f);
+  if (encoding === "base64") return Uint8Array.from(atob(content.replace(/[^A-Za-z0-9+/]/g, "")), (c) => c.charCodeAt(0));
+  if (encoding === "hex") {
+    const digits = content.match(/^(?:[0-9a-fA-F]{2})*/)![0];
+    return Uint8Array.from({ length: digits.length / 2 }, (_, i) => parseInt(digits.slice(i * 2, i * 2 + 2), 16));
+  }
   return new TextEncoder().encode(content);
 }
 
 function decode(bytes: Uint8Array, encoding: Encoding | null): string {
-  if (encoding === "binary" || encoding === "latin1") {
+  if (encoding === "binary" || encoding === "latin1" || encoding === "ascii" || encoding === "base64") {
     let text = "";
     for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-    return text;
+    if (encoding === "ascii") return text.replace(/[\x80-\xff]/g, (c) => String.fromCharCode(c.charCodeAt(0) & 0x7f));
+    return encoding === "base64" ? btoa(text) : text;
   }
+  if (encoding === "hex") return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
   return new TextDecoder().decode(bytes);
 }
 

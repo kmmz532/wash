@@ -144,3 +144,49 @@ test("uses default aliases without replacing existing commands", async () => {
   const next = await createJustBashShell(options);
   assert.equal((await next.exec("greet again")).stdout, "hello again\n");
 });
+
+test("reports an exit inside a compound line without counting subshells", async () => {
+  const shell = await createJustBashShell();
+  const exited = await shell.exec("echo bye; exit 3");
+  assert.deepEqual(exited, { stdout: "bye\n", stderr: "", exitCode: 3, exited: true });
+  assert.equal((await shell.exec("true && exit")).exited, true);
+  assert.equal((await shell.exec("(exit 4); echo sub")).exited, undefined);
+  assert.equal((await shell.exec("false && exit; echo kept")).exited, undefined);
+  assert.equal((await shell.exec("echo exit")).exited, undefined);
+  const status = await shell.exec("false");
+  assert.equal(status.exitCode, 1);
+  assert.equal((await shell.exec("echo $?")).stdout, "1\n");
+});
+
+test("completes command names and paths", async () => {
+  const shell = await createJustBashShell({
+    commands: [{ name: "likec", async run() { return { stdout: "", stderr: "", exitCode: 0 }; } }],
+  });
+  await shell.exec("mkdir -p '/tmp/dir/my folder' && touch /tmp/dir/main.c /tmp/dir/.hidden && cd /tmp && alias lsx=ls");
+  assert.deepEqual(await shell.complete("lik"), { start: 0, candidates: ["likec "] });
+  assert.ok((await shell.complete("echo hi; ls")).candidates.includes("lsx "));
+  assert.deepEqual(await shell.complete("cat dir/m"), { start: 4, candidates: ["dir/main.c ", "dir/my\\ folder/"] });
+  assert.deepEqual(await shell.complete("cat dir/.h"), { start: 4, candidates: ["dir/.hidden "] });
+  assert.deepEqual((await shell.complete("cd ~/b")).candidates, ["~/bin/"]);
+  assert.deepEqual((await shell.complete("__wash")).candidates, []);
+});
+
+test("reads and writes base64 and hex encodings", async () => {
+  const { JustBashFsAdapter } = await import("../src/just-bash-fs.ts");
+  const files = new Map();
+  const adapter = new JustBashFsAdapter({
+    async stat(path) { if (!files.has(path)) throw new WashFsError("ENOENT"); return { type: "file", size: files.get(path).length, mtime: new Date() }; },
+    async readFile(path) { return files.get(path); },
+    async writeFile(path, data) { files.set(path, data); },
+    async readDirectory() { return []; },
+    async createDirectory() {},
+    async delete() {},
+    async rename() {},
+  });
+  await adapter.writeFile("/a", "AAEC/w==", "base64");
+  assert.deepEqual([...files.get("/a")], [0, 1, 2, 255]);
+  assert.equal(await adapter.readFile("/a", "base64"), "AAEC/w==");
+  assert.equal(await adapter.readFile("/a", "hex"), "000102ff");
+  await adapter.writeFile("/b", "48690a", { encoding: "hex" });
+  assert.equal(await adapter.readFile("/b"), "Hi\n");
+});

@@ -10,9 +10,22 @@ export interface WashTerminal {
   write(text: string): void;
 }
 
+export interface ShellExecResult extends ExecResult {
+  /** 行の中の exit でシェルが終了したときに true。 */
+  exited?: boolean;
+}
+
+/** Tab補完の結果。入力の start 文字目以降を候補のいずれかに置き換える。 */
+export interface Completion {
+  start: number;
+  candidates: string[];
+}
+
 export interface WashShell {
   /** 1行分のコマンドを実行する。cd や export の結果は次の実行へ引き継ぐ。 */
-  exec(line: string, signal?: AbortSignal, terminal?: WashTerminal): Promise<ExecResult>;
+  exec(line: string, signal?: AbortSignal, terminal?: WashTerminal): Promise<ShellExecResult>;
+  /** カーソルより前の入力から、コマンド名またはパスの補完候補を返す。 */
+  complete?(text: string): Promise<Completion>;
   /** 現在のカレントディレクトリ。 */
   readonly cwd: string;
 }

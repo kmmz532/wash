@@ -1,6 +1,6 @@
 {
   "name": "wash",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "description": "Web Unix-like Shell",
   "license": "MIT",
   "private": true,

@@ -1,5 +1,5 @@
-import { charWidth, splitKeys } from "./line-editor";
-import type { WashTerminal } from "./shell";
+import { charWidth, splitKeys } from "./line-editor.js";
+import type { WashTerminal } from "./shell.js";
 
 export interface TerminalLineInputOptions {
   /**

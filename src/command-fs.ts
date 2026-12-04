@@ -1,5 +1,5 @@
 import type { IFileSystem } from "just-bash";
-import { WashFsError, type WashFileStat, type WashFileSystem, type WashFileType, type WashFsErrorCode } from "./fs";
+import { WashFsError, type WashFileStat, type WashFileSystem, type WashFileType, type WashFsErrorCode } from "./fs.js";
 
 const CODES = new Set<WashFsErrorCode>(["ENOENT", "EEXIST", "ENOTDIR", "EISDIR", "EACCES", "EROFS", "ENOTEMPTY", "EIO"]);
 

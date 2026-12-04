@@ -6,8 +6,12 @@
 
 ## 組み込み
 
+```sh
+npm install @kmmz1127/wash
+```
+
 ```ts
-import { createJustBashShell } from "wash";
+import { createJustBashShell } from "@kmmz1127/wash";
 
 const shell = await createJustBashShell({
   aliases: { ll: "ls -l" },
@@ -15,7 +19,7 @@ const shell = await createJustBashShell({
 const { stdout, stderr, exitCode } = await shell.exec("ll /tmp");
 ```
 
-Git タグ（`v0.0.1` など）として配布します。利用側は `github:kmmz532/wash#v0.0.1` のようにタグを指定して固定します。エントリーポイントは TypeScript です。
+npm パッケージには ESM と TypeScript の型定義が含まれます。端末の入力処理は `@kmmz1127/wash/terminal` からも読み込めます。
 
 - `commands` で追加コマンド、`mounts` でホストのファイルシステムを渡せます。
 - 追加コマンドは、実行コンテキストの `fs` でWashのパス空間のファイルを操作できます。相対パスはカレントディレクトリを基準とし、読み取り専用のマウントへの変更は `EROFS` で拒否されます。

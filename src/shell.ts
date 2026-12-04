@@ -1,4 +1,4 @@
-import type { WashFileSystem } from "./fs";
+import type { WashFileSystem } from "./fs.js";
 
 /** Washのシェルエンジンが外部へ公開するインターフェース。 */
 export interface ExecResult {

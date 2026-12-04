@@ -1,5 +1,5 @@
 import { MountableFs } from "just-bash";
-import { JustBashFsAdapter } from "./just-bash-fs";
+import { JustBashFsAdapter } from "./just-bash-fs.js";
 
 const EXECUTE = 0o111;
 

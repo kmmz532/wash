@@ -1,11 +1,18 @@
 {
-  "name": "wash",
+  "name": "@kmmz1127/wash",
   "version": "0.0.1",
   "description": "Web Unix-like Shell",
   "license": "MIT",
-  "private": true,
   "type": "module",
-  "main": "src/index.ts",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": ["dist", "docs/shell-io-and-mounts.md"],
+  "engines": {
+    "node": ">=20.19"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "dependencies": {
     "just-bash": "3.6.1"
   },
@@ -14,10 +21,18 @@
     "url": "git+https://github.com/kmmz532/wash.git"
   },
   "exports": {
-    ".": "./src/index.ts",
-    "./terminal": "./src/terminal.ts"
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./terminal": {
+      "types": "./dist/terminal.d.ts",
+      "default": "./dist/terminal.js"
+    }
   },
   "scripts": {
+    "build": "tsc --module NodeNext --moduleResolution NodeNext --noEmit false --declaration --rootDir src --outDir dist",
+    "prepack": "npm run build",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test test/shell.test.mjs"
   },

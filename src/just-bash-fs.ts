@@ -1,5 +1,5 @@
 import type { IFileSystem } from "just-bash";
-import { WashFsError, type WashFileStat, type WashFileSystem } from "./fs";
+import { WashFsError, type WashFileStat, type WashFileSystem } from "./fs.js";
 
 type FsStat = Awaited<ReturnType<IFileSystem["stat"]>>;
 type FileContent = Parameters<IFileSystem["writeFile"]>[1];

@@ -1,9 +1,9 @@
 import { Bash, defineCommand, getCommandNames, InMemoryFs } from "just-bash";
-import type { WashFileSystem } from "./fs";
-import { commandFileSystem } from "./command-fs";
-import { JustBashFsAdapter } from "./just-bash-fs";
-import { WashMountableFs } from "./mountable-fs";
-import type { Completion, ShellExecResult, WashCommand, WashCommandContext, WashShell, WashTerminal } from "./shell";
+import type { WashFileSystem } from "./fs.js";
+import { commandFileSystem } from "./command-fs.js";
+import { JustBashFsAdapter } from "./just-bash-fs.js";
+import { WashMountableFs } from "./mountable-fs.js";
+import type { Completion, ShellExecResult, WashCommand, WashCommandContext, WashShell, WashTerminal } from "./shell.js";
 
 export interface JustBashShellOptions {
   /** パスとFSの組。例: { "/workspace": workspaceFs } */

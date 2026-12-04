@@ -26,6 +26,14 @@ function fsError(code: string, op: string, path: string): Error {
 export class JustBashFsAdapter implements IFileSystem {
   constructor(private readonly fs: WashFileSystem) {}
 
+  get preservesModes(): boolean {
+    return !this.fs.readOnly && this.fs.chmod !== undefined;
+  }
+
+  get readOnly(): boolean {
+    return this.fs.readOnly === true;
+  }
+
   private async call<T>(op: string, path: string, run: () => Promise<T>): Promise<T> {
     try {
       return await run();
@@ -197,6 +205,7 @@ function toFsStat(stat: WashFileStat): FsStat {
     isDirectory,
     isSymbolicLink: false,
     mode: stat.mode ?? (isDirectory ? 0o755 : 0o644),
+    identity: stat.identity,
     size: stat.size,
     mtime: stat.mtime,
   };

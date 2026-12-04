@@ -21,6 +21,8 @@ export interface WashFileStat {
   size: number;
   mtime: Date;
   mode?: number;
+  /** Globally unique identity, shared by paths that refer to the same file when known. */
+  identity?: string;
 }
 
 export type WashFsErrorCode = "ENOENT" | "EEXIST" | "ENOTDIR" | "EISDIR" | "EACCES" | "EROFS" | "ENOTEMPTY" | "EIO";

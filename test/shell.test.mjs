@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createJustBashShell } from "../src/index.ts";
+import { InMemoryFs } from "just-bash";
+import { createJustBashShell, WashFsError } from "../src/index.ts";
 
 test("keeps the working directory and exported variables between inputs", async () => {
   const shell = await createJustBashShell();
@@ -81,4 +82,51 @@ test("expands aliases across inputs and keeps them local to their terminal", asy
   assert.equal((await shell.exec("greet world")).stdout, "hello world\n");
   assert.equal((await shell.exec("unalias greet")).exitCode, 0);
   assert.equal((await shell.exec("greet world")).exitCode, 127);
+});
+
+function mountWithModes(preserveModes) {
+  const fs = new InMemoryFs();
+  return {
+    async stat(path) {
+      if (!await fs.exists(path)) throw new WashFsError("ENOENT");
+      const stat = await fs.stat(path);
+      return { type: stat.isDirectory ? "directory" : "file", size: stat.size, mtime: stat.mtime, mode: stat.mode, identity: `test:${preserveModes}:${stat.identity}` };
+    },
+    chmod: preserveModes ? (path, mode) => fs.chmod(path, mode) : undefined,
+    readFile: (path) => fs.readFileBuffer(path),
+    writeFile: (path, bytes) => fs.writeFile(path, bytes),
+    async readDirectory(path) {
+      const names = await fs.readdir(path);
+      return Promise.all(names.map(async (name) => [name, (await fs.stat(fs.resolvePath(path, name))).isDirectory ? "directory" : "file"]));
+    },
+    createDirectory: (path) => fs.mkdir(path, { recursive: true }),
+    delete: (path, options) => fs.rm(path, options),
+    rename: (from, to) => fs.mv(from, to),
+  };
+}
+
+test("preserves execute bits when copying or moving across mounts", async () => {
+  const shell = await createJustBashShell({ mounts: { "/supported": mountWithModes(true), "/unsupported": mountWithModes(false) } });
+  for (const line of [
+    "printf body > /tmp/tool && chmod +x /tmp/tool",
+    "cp /tmp/tool /supported/copied && test -x /supported/copied",
+    "cp /supported/copied /supported/local && test -x /supported/local",
+    "chmod -x /supported/copied && cp /tmp/tool /supported/copied && test ! -x /supported/copied",
+    "chmod +x /supported/copied && printf plain > /tmp/plain && cp /tmp/plain /supported/copied && test -x /supported/copied",
+    "mv /tmp/tool /supported/moved && test -x /supported/moved && test ! -e /tmp/tool",
+    "test -x /supported/moved && test ! -e /unsupported/moved",
+    "mkdir -p /supported/tree && cp /supported/moved /supported/tree/tool",
+  ]) {
+    if (line.startsWith("test -x /supported/moved")) {
+      const denied = await shell.exec("mv /supported/moved /unsupported/moved");
+      assert.notEqual(denied.exitCode, 0);
+      assert.match(denied.stderr, /preserve execute permissions/);
+    }
+    const result = await shell.exec(line);
+    assert.equal(result.exitCode, 0, JSON.stringify({ line, ...result }));
+  }
+  const denied = await shell.exec("mv /supported/tree /unsupported/tree");
+  assert.notEqual(denied.exitCode, 0);
+  assert.equal((await shell.exec("test -x /supported/tree/tool")).exitCode, 0);
+  assert.equal((await shell.exec("cat /supported/tree/tool")).stdout, "body");
 });

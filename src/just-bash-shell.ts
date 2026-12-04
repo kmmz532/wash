@@ -1,6 +1,7 @@
-import { Bash, defineCommand, InMemoryFs, MountableFs } from "just-bash";
+import { Bash, defineCommand, InMemoryFs } from "just-bash";
 import type { WashFileSystem } from "./fs";
 import { JustBashFsAdapter } from "./just-bash-fs";
+import { WashMountableFs } from "./mountable-fs";
 import type { ExecResult, WashCommand, WashShell, WashTerminal } from "./shell";
 
 export interface JustBashShellOptions {
@@ -19,7 +20,7 @@ const directCommand = new RegExp(`^[ \\t]*${literalWord.source}(?:[ \\t]+${liter
 
 /** just-bashを利用したWashShellの実装。just-bashへの依存はこのファイルに閉じ込める。 */
 export async function createJustBashShell(options: JustBashShellOptions = {}): Promise<WashShell> {
-  const fs = new MountableFs({ base: new InMemoryFs() });
+  const fs = new WashMountableFs({ base: new InMemoryFs() });
   for (const [path, mounted] of Object.entries(options.mounts ?? {})) {
     fs.mount(path, new JustBashFsAdapter(mounted));
   }

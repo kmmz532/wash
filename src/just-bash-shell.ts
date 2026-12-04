@@ -1,5 +1,6 @@
 import { Bash, defineCommand, getCommandNames, InMemoryFs } from "just-bash";
 import type { WashFileSystem } from "./fs";
+import { commandFileSystem } from "./command-fs";
 import { JustBashFsAdapter } from "./just-bash-fs";
 import { WashMountableFs } from "./mountable-fs";
 import type { Completion, ShellExecResult, WashCommand, WashShell, WashTerminal } from "./shell";
@@ -55,6 +56,12 @@ export async function createJustBashShell(options: JustBashShellOptions = {}): P
   const customCommands = (options.commands ?? []).map((command) =>
     defineCommand(command.name, (args, ctx) =>
       command.run(args, {
+        fs: commandFileSystem(ctx.fs, ctx.cwd),
+        async exec(line, execOptions) {
+          if (!ctx.exec) throw new Error("exec is not available in this context");
+          const result = await ctx.exec(line, { cwd: ctx.cwd, stdin: execOptions?.stdin, signal: execOptions?.signal ?? ctx.signal });
+          return { stdout: result.stdout, stderr: result.stderr, exitCode: result.exitCode };
+        },
         cwd: ctx.cwd,
         env: Object.fromEntries(ctx.env),
         stdin: decodeLatin1Bytes(ctx.stdin as unknown as string),

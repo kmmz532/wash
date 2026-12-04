@@ -26,8 +26,8 @@ vscode-washが固定したバージョンから、基本的なシェル操作と
 
 `wash-git` と `make` を、VS Codeに依存せず実装できるようにする。
 
-- [ ] `WashCommandContext` に、Washのパス空間でファイルを操作する `fs` を追加する。`readFile`/`writeFile`/`stat`/`readdir`/`mkdir`/`rm`/`rename` を提供し、`stat` は更新時刻を返す。読み取り専用のマウントでは変更を拒否する。
-- [ ] `WashCommandContext` に、同じシェルで1行のコマンドを実行する `exec` を追加する。中断シグナルを引き継ぎ、終了コードと出力を返す。
+- [x] `WashCommandContext` に、Washのパス空間でファイルを操作する `fs` を追加する。`readFile`/`writeFile`/`stat`/`readdir`/`mkdir`/`rm`/`rename` を提供し、`stat` は更新時刻を返す。読み取り専用のマウントでは変更を拒否する。
+- [x] `WashCommandContext` に、同じシェルで1行のコマンドを実行する `exec` を追加する。中断シグナルを引き継ぎ、終了コードと出力を返す。
 - [ ] 端末に直接接続されていない場合も、コマンドが出力を逐次書き出せるようにする。
 
 ## 実装・確認済み

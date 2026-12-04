@@ -1,3 +1,5 @@
+import type { WashFileSystem } from "./fs";
+
 /** Washのシェルエンジンが外部へ公開するインターフェース。 */
 export interface ExecResult {
   stdout: string;
@@ -32,6 +34,10 @@ export interface WashShell {
 
 /** 利用側が追加するコマンド。シェルエンジンの実装には依存しない。 */
 export interface WashCommandContext {
+  /** Washのパス空間のファイルシステム。相対パスは cwd を基準にする。マウントの読み取り専用設定に従う。 */
+  fs: WashFileSystem;
+  /** 同じシェルで1行のコマンドを実行する。cd や export の結果は呼び出し元へ引き継がない。 */
+  exec(line: string, options?: { stdin?: string; signal?: AbortSignal }): Promise<ExecResult>;
   cwd: string;
   env: Record<string, string>;
   stdin: string;

@@ -195,3 +195,72 @@ test("accepts default aliases whose names contain a plus sign", async () => {
   const shell = await createJustBashShell({ aliases: { "g++": "echo cpp" } });
   assert.equal((await shell.exec("g++ main.cpp")).stdout, "cpp main.cpp\n");
 });
+
+test("gives custom commands the shell file system relative to the working directory", async () => {
+  const text = "日本語";
+  const shell = await createJustBashShell({
+    commands: [{
+      name: "fs-check",
+      async run(_args, { fs }) {
+        await fs.createDirectory("dir/sub");
+        await fs.writeFile("dir/sub/a.txt", new TextEncoder().encode(text));
+        await fs.rename("dir/sub/a.txt", "dir/b.txt");
+        const stat = await fs.stat("/tmp/work/dir/b.txt");
+        const entries = await fs.readDirectory("dir");
+        const read = new TextDecoder().decode(await fs.readFile("dir/b.txt"));
+        const missing = await fs.stat("nothing").then(() => "", (error) => error instanceof WashFsError ? error.code : "other");
+        await fs.delete("dir/sub", { recursive: true });
+        return { stdout: JSON.stringify({ type: stat.type, size: stat.size, mtime: stat.mtime instanceof Date, entries, read, missing }), stderr: "", exitCode: 0 };
+      },
+    }],
+  });
+  const result = await shell.exec("mkdir -p /tmp/work && cd /tmp/work && fs-check");
+  assert.equal(result.exitCode, 0, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout), {
+    type: "file", size: 9, mtime: true, entries: [["b.txt", "file"], ["sub", "directory"]], read: text, missing: "ENOENT",
+  });
+  assert.equal((await shell.exec("ls /tmp/work/dir")).stdout, "b.txt\n");
+});
+
+test("rejects writes through the command file system on a read-only mount", async () => {
+  const rejectWrite = async () => { assert.fail("The read-only provider received a write."); };
+  const shell = await createJustBashShell({
+    mounts: {
+      "/workspace": {
+        readOnly: true,
+        async stat() { return { type: "directory", size: 0, mtime: new Date(0) }; },
+        async readDirectory() { return []; },
+        async readFile() { return new Uint8Array(); },
+        writeFile: rejectWrite,
+        createDirectory: rejectWrite,
+        rename: rejectWrite,
+        delete: rejectWrite,
+      },
+    },
+    commands: [{
+      name: "write-ro",
+      async run(_args, { fs }) {
+        const code = await fs.writeFile("/workspace/file", new Uint8Array([1])).then(() => "", (error) => error.code);
+        return { stdout: code, stderr: "", exitCode: 0 };
+      },
+    }],
+  });
+  assert.equal((await shell.exec("write-ro")).stdout, "EROFS");
+});
+
+test("lets custom commands run a line in the same shell", async () => {
+  const text = "日本語";
+  const shell = await createJustBashShell({
+    commands: [{
+      name: "run-line",
+      async run(args, { exec }) {
+        const first = await exec(args[0], { stdin: text });
+        const second = await exec("exit 3");
+        return { stdout: first.stdout + "|" + second.exitCode, stderr: "", exitCode: 0 };
+      },
+    }],
+  });
+  const result = await shell.exec("mkdir -p /tmp/x && cd /tmp/x && export NAME=Wash && run-line 'cat; printf \" %s %s\" \"$PWD\" \"$NAME\"; cd /'");
+  assert.equal(result.stdout, `${text} /tmp/x Wash|3`);
+  assert.equal(shell.cwd, "/tmp/x");
+});

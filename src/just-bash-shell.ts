@@ -71,7 +71,7 @@ export async function createJustBashShell(options: JustBashShellOptions = {}): P
 
   let env = bash.getEnv();
   for (const [name, expansion] of Object.entries(options.aliases ?? {})) {
-    if (!/^[a-zA-Z_][a-zA-Z0-9_-]*$/.test(name) || !expansion.trim()) {
+    if (!/^[a-zA-Z_][a-zA-Z0-9_+-]*$/.test(name) || !expansion.trim()) {
       throw new Error(`Invalid default alias: ${name}`);
     }
     const result = await bash.exec(`if ! command -v ${name} >/dev/null; then alias ${quote(name + "=" + expansion)}; fi`, { env, replaceEnv: true });

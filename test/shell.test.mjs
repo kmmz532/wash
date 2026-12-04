@@ -190,3 +190,8 @@ test("reads and writes base64 and hex encodings", async () => {
   await adapter.writeFile("/b", "48690a", { encoding: "hex" });
   assert.equal(await adapter.readFile("/b"), "Hi\n");
 });
+
+test("accepts default aliases whose names contain a plus sign", async () => {
+  const shell = await createJustBashShell({ aliases: { "g++": "echo cpp" } });
+  assert.equal((await shell.exec("g++ main.cpp")).stdout, "cpp main.cpp\n");
+});

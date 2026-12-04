@@ -8,6 +8,8 @@ export interface JustBashShellOptions {
   /** パスとFSの組。例: { "/workspace": workspaceFs } */
   mounts?: Record<string, WashFileSystem>;
   commands?: WashCommand[];
+  /** Default aliases used when the name is not already a command. */
+  aliases?: Readonly<Record<string, string>>;
   /** 起動時のカレントディレクトリ。省略時はホームディレクトリ。 */
   cwd?: string;
 }
@@ -46,6 +48,14 @@ export async function createJustBashShell(options: JustBashShellOptions = {}): P
   await bash.exec(`mkdir -p /tmp /etc ${HOME}/bin`);
 
   let env = bash.getEnv();
+  for (const [name, expansion] of Object.entries(options.aliases ?? {})) {
+    if (!/^[a-zA-Z_][a-zA-Z0-9_-]*$/.test(name) || !expansion.trim()) {
+      throw new Error(`Invalid default alias: ${name}`);
+    }
+    const result = await bash.exec(`if ! command -v ${name} >/dev/null; then alias ${quote(name + "=" + expansion)}; fi`, { env, replaceEnv: true });
+    env = result.env;
+  }
+
   let expandAliases = true;
   if (options.cwd)
     env = (await bash.exec(`cd ${quote(options.cwd)}`, { env, replaceEnv: true, cwd: env.PWD })).env;

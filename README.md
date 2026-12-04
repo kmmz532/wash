@@ -4,6 +4,25 @@
 
 このリポジトリはVS Codeに依存しないシェル本体を提供する。VS Codeのターミナルとの接続とワークスペースのマウントは [vscode-wash](https://github.com/kmmz532/vscode-wash) が担当する。
 
+## 組み込み
+
+```ts
+import { createJustBashShell } from "wash";
+
+const shell = await createJustBashShell({
+  aliases: { ll: "ls -l" },
+});
+const { stdout, stderr, exitCode } = await shell.exec("ll /tmp");
+```
+
+初回版は Git タグ `v0.0.1` として配布します。利用側は `github:kmmz532/wash#<commit>` の形でタグのコミットを固定できます。エントリーポイントは TypeScript です。
+
+- `commands` で追加コマンド、`mounts` でホストのファイルシステムを渡せます。
+- `exec(line, signal, terminal)` に中断シグナルと対話端末を渡せます。パイプやリダイレクトの入力は文字列で受け取ります。
+- `aliases` は新規シェルへ渡す既定値です。シェル内で追加・解除した別名はそのシェルで有効です。
+
+[入出力とマウントの仕様](docs/shell-io-and-mounts.md)
+
 ## 基本方針
 
 - Linux全体をWASM上で動かすのではなく、必要なシェル機能を軽量に実装する。

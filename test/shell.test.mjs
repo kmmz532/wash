@@ -130,3 +130,17 @@ test("preserves execute bits when copying or moving across mounts", async () => 
   assert.equal((await shell.exec("test -x /supported/tree/tool")).exitCode, 0);
   assert.equal((await shell.exec("cat /supported/tree/tool")).stdout, "body");
 });
+
+test("uses default aliases without replacing existing commands", async () => {
+  const options = {
+    aliases: { greet: "echo hello", echo: "false", existing: "false" },
+    commands: [{ name: "existing", async run() { return { stdout: "custom", stderr: "", exitCode: 0 }; } }],
+  };
+  const shell = await createJustBashShell(options);
+  assert.equal((await shell.exec("greet world")).stdout, "hello world\n");
+  assert.equal((await shell.exec("existing")).stdout, "custom");
+  assert.equal((await shell.exec("unalias greet")).exitCode, 0);
+  assert.equal((await shell.exec("greet world")).exitCode, 127);
+  const next = await createJustBashShell(options);
+  assert.equal((await next.exec("greet again")).stdout, "hello again\n");
+});

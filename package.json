@@ -14,7 +14,8 @@
     "url": "git+https://github.com/kmmz532/wash.git"
   },
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./terminal": "./src/terminal.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

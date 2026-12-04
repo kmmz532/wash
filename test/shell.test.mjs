@@ -264,3 +264,85 @@ test("lets custom commands run a line in the same shell", async () => {
   assert.equal(result.stdout, `${text} /tmp/x Wash|3`);
   assert.equal(shell.cwd, "/tmp/x");
 });
+
+const ok = (stdout) => ({ stdout, stderr: "", exitCode: 0 });
+
+test("registers and unregisters commands on an open shell", async () => {
+  const shell = await createJustBashShell();
+  assert.equal((await shell.exec("late")).exitCode, 127);
+  const dispose = shell.registerCommand({ name: "late", async run(args) { return ok(`late ${args.join(" ")}\n`); } });
+  assert.throws(() => shell.registerCommand({ name: "late", async run() { return ok(""); } }), /already registered/);
+  assert.equal((await shell.exec("late now")).stdout, "late now\n");
+  dispose();
+  const removed = await shell.exec("late again");
+  assert.equal(removed.exitCode, 127);
+  assert.match(removed.stderr, /late: command not found/);
+  shell.registerCommand({ name: "late", async run() { return ok("back\n"); } });
+  assert.equal((await shell.exec("late")).stdout, "back\n");
+});
+
+test("adds default aliases to an open shell and respects unalias", async () => {
+  const shell = await createJustBashShell({ commands: [{ name: "likec", async run(args) { return ok(`likec ${args.join(" ")}\n`); } }] });
+  const remove = await shell.addDefaultAlias("cc", "likec cc");
+  assert.equal((await shell.exec("cc main.c")).stdout, "likec cc main.c\n");
+  assert.equal((await shell.exec("unalias cc")).exitCode, 0);
+  await shell.addDefaultAlias("cc", "likec cc");
+  assert.equal((await shell.exec("cc main.c")).exitCode, 127);
+  remove();
+
+  const other = await createJustBashShell();
+  const removeLs = await other.addDefaultAlias("ls", "echo replaced");
+  assert.notEqual((await other.exec("ls /")).stdout, "replaced /\n");
+  removeLs();
+  const removeHello = await other.addDefaultAlias("hello", "echo hi");
+  assert.equal((await other.exec("hello")).stdout, "hi\n");
+  removeHello();
+  assert.equal((await other.exec("hello")).exitCode, 127);
+});
+
+test("delegates argument completion to registered commands", async () => {
+  const seen = [];
+  const shell = await createJustBashShell({
+    commands: [
+      {
+        name: "tool",
+        description: "A tool",
+        async complete(args, ctx) {
+          seen.push({ args, cwd: ctx.cwd });
+          return ["build", "bad name", "dir/"].filter((item) => item.startsWith(args.at(-1)));
+        },
+        async run() { return ok(""); },
+      },
+      { name: "slow", complete: () => new Promise(() => {}), async run() { return ok(""); } },
+      { name: "broken", async complete() { throw new Error("no"); }, async run() { return ok(""); } },
+    ],
+  });
+  await shell.exec("mkdir -p /tmp/c && touch /tmp/c/file.txt && cd /tmp/c && alias t='tool sub'");
+  assert.deepEqual(await shell.complete("tool b"), { start: 5, candidates: ["bad\\ name ", "build "] });
+  assert.deepEqual(seen.at(-1), { args: ["b"], cwd: "/tmp/c" });
+  assert.deepEqual((await shell.complete("echo x; tool ")).candidates, ["bad\\ name ", "build ", "dir/"]);
+  await shell.complete("t 'a b' bu");
+  assert.deepEqual(seen.at(-1).args, ["sub", "a b", "bu"]);
+  assert.deepEqual((await shell.complete("slow fi")).candidates, ["file.txt "]);
+  assert.deepEqual((await shell.complete("broken fi")).candidates, ["file.txt "]);
+  assert.deepEqual((await shell.complete("too")).descriptions, { tool: "A tool" });
+});
+
+test("reads terminal lines with wide characters and typeahead", async () => {
+  const { TerminalLineInput } = await import("../src/terminal.ts");
+  let echoed = "";
+  const input = new TerminalLineInput((text) => { echoed += text; });
+  input.accept("あい\x7fう\r");
+  assert.equal(await input.readLine(), "あう\n");
+  assert.equal(echoed, "あい\b\b  \b\bう\n");
+  input.accept("\x04");
+  assert.equal(await input.readLine(), null);
+
+  const held = new TerminalLineInput(() => {}, { holdTypeahead: true });
+  held.accept("ls\r");
+  assert.equal(held.end(), "ls\r");
+  const read = new TerminalLineInput(() => {}, { holdTypeahead: true });
+  read.accept("42\r");
+  assert.equal(await read.readLine(), "42\n");
+  assert.equal(read.end(), "");
+});

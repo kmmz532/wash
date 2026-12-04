@@ -47,6 +47,8 @@ export interface WashShell {
   addDefaultAlias?(name: string, expansion: string): Promise<() => void>;
   /** 現在のカレントディレクトリ。 */
   readonly cwd: string;
+  /** 現在のホームディレクトリ（$HOME）。プロンプトで ~ と表示するために使う。 */
+  readonly home?: string;
 }
 
 /** 利用側が追加するコマンド。シェルエンジンの実装には依存しない。 */

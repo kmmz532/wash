@@ -363,3 +363,10 @@ test("passes the terminal size to a command connected to the terminal", async ()
   assert.equal((await shell.exec("size", undefined, input)).stdout, "120x24");
   assert.equal((await shell.exec("size | cat", undefined, input)).stdout, "undefinedxundefined");
 });
+
+test("reports the home directory, following changes to HOME", async () => {
+  const shell = await createJustBashShell();
+  assert.equal(shell.home, "/home/user");
+  await shell.exec("export HOME=/tmp");
+  assert.equal(shell.home, "/tmp");
+});

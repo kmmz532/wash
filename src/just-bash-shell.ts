@@ -238,6 +238,9 @@ export async function createJustBashShell(options: JustBashShellOptions = {}): P
     get cwd() {
       return env.PWD ?? HOME;
     },
+    get home() {
+      return env.HOME ?? HOME;
+    },
     exec(line, signal, terminal): Promise<ShellExecResult> {
       return queue(async () => {
         signal?.throwIfAborted();

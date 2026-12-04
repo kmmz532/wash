@@ -68,3 +68,17 @@ test("reads a read-only mount and rejects a redirected write", async () => {
   await assert.rejects(shell.exec("printf denied > file"), /^Error: EROFS:/);
   assert.equal((await shell.exec("cat file")).stdout, "read me");
 });
+
+test("expands aliases across inputs and keeps them local to their terminal", async () => {
+  const shell = await createJustBashShell();
+  assert.equal((await shell.exec("alias greet='echo hello'")).exitCode, 0);
+  assert.equal((await shell.exec("greet world")).stdout, "hello world\n");
+  const second = await createJustBashShell();
+  assert.equal((await second.exec("greet world")).exitCode, 127);
+  assert.equal((await shell.exec("shopt -u expand_aliases")).exitCode, 0);
+  assert.equal((await shell.exec("greet world")).exitCode, 127);
+  assert.equal((await shell.exec("shopt -s expand_aliases")).exitCode, 0);
+  assert.equal((await shell.exec("greet world")).stdout, "hello world\n");
+  assert.equal((await shell.exec("unalias greet")).exitCode, 0);
+  assert.equal((await shell.exec("greet world")).exitCode, 127);
+});

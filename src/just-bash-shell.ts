@@ -45,6 +45,7 @@ export async function createJustBashShell(options: JustBashShellOptions = {}): P
   await bash.exec(`mkdir -p /tmp /etc ${HOME}/bin`);
 
   let env = bash.getEnv();
+  let expandAliases = true;
   if (options.cwd)
     env = (await bash.exec(`cd ${quote(options.cwd)}`, { env, replaceEnv: true, cwd: env.PWD })).env;
 
@@ -57,8 +58,11 @@ export async function createJustBashShell(options: JustBashShellOptions = {}): P
         signal?.throwIfAborted();
         activeTerminal = terminal && directCommand.test(line) ? terminal : undefined;
         try {
-          const result = await bash.exec(line, { env, replaceEnv: true, cwd: env.PWD, signal });
+          // just-bash resets shopt state for each exec. Apply the terminal's setting before the input.
+          const script = expandAliases ? "shopt -s expand_aliases\n" + line : line;
+          const result = await bash.exec(script, { env, replaceEnv: true, cwd: env.PWD, signal });
           env = result.env;
+          expandAliases = env.BASHOPTS?.split(":").includes("expand_aliases") ?? false;
           return { stdout: result.stdout, stderr: result.stderr, exitCode: result.exitCode };
         } finally {
           activeTerminal = undefined;

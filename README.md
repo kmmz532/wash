@@ -28,10 +28,10 @@ npm パッケージには ESM と TypeScript の型定義が含まれます。�
 - `exec` の結果の `exited` は、`ls; exit` のように行の中の `exit` でシェルが終了したときに `true` になります。前の行の終了コードは `$?` で参照できます。
 - `complete(text)` は、カーソルより前の入力からコマンド名またはパスの補完候補を返します。コマンドの引数の位置では、登録コマンドの `complete(args, ctx)` に候補を問い合わせます。エラーまたは1秒以内に応答しない場合は、パスの補完に切り替えます。
 - `registerCommand(command)` と `addDefaultAlias(name, expansion)` で、作成済みのシェルにコマンドと既定の別名を追加できます。どちらも返り値の関数で解除します。利用者が `unalias` で解除した既定の別名は、そのシェルでは追加し直しません。
-- `wash/terminal` は、行編集（`LineEditor`）、実行中のプログラムへの行入力（`TerminalLineInput`）、キー入力の分解、文字幅の計算を提供します。シェルの実装を読み込まないため、端末の入力処理だけを使う場合に利用します。
+- `@kmmz1127/wash/terminal` は、行編集（`LineEditor`）、実行中のプログラムへの行入力（`TerminalLineInput`）、キー入力の分解、文字幅の計算を提供します。シェルの実装を読み込まないため、端末の入力処理だけを使う場合に利用します。
 - `aliases` は新規シェルへ渡す既定値です。シェル内で追加・解除した別名はそのシェルで有効です。
 
-[入出力とマウントの仕様](docs/shell-io-and-mounts.md)
+[追加コマンドの作り方](docs/shell-io-and-mounts.md#追加コマンドを作る) · [入出力とマウントの仕様](docs/shell-io-and-mounts.md)
 
 ## 基本方針
 

@@ -2,6 +2,44 @@
 
 Washの公開APIは、シェルを組み込むホストへコマンド実行、端末入出力、ファイル操作を提供する。[基本設計](design.md)
 
+## 追加コマンドを作る
+
+Wash を組み込んだアプリでは、`WashCommand` を用意し、シェルを作るときに `commands` で渡します。VS Code 拡張から Wash ターミナルに追加する場合は、[Wash プラグインの作り方](https://github.com/kmmz532/vscode-wash/blob/main/docs/api.md#wash-プラグインを作る)を参照してください。
+
+```sh
+npm install @kmmz1127/wash
+```
+
+次の内容を `hello.mts` に保存してください。
+
+```ts
+import { createJustBashShell, type WashCommand } from "@kmmz1127/wash";
+
+const hello: WashCommand = {
+  name: "wash-hello",
+  description: "Greet someone by argument or standard input",
+  async run(args, ctx) {
+    const name = args.join(" ") || ctx.stdin.trim() || "Wash";
+    return { stdout: `Hello, ${name}!\n`, stderr: "", exitCode: 0 };
+  },
+  async complete(args) {
+    const prefix = args.at(-1) ?? "";
+    return ["Ada", "Grace"].filter((name) => name.startsWith(prefix));
+  },
+};
+
+const shell = await createJustBashShell({ commands: [hello] });
+const result = await shell.exec("printf 'Grace' | wash-hello");
+console.log(result.stdout.trimEnd()); // Hello, Grace!
+```
+
+Node.js 22.18 以降では `node hello.mts` で試せます。コマンドを npm パッケージにする場合は、この例の `hello` オブジェクトを export すると、利用側が自分のシェルに登録できます。作成済みのシェルでは `shell.registerCommand?.(hello)` で登録でき、返り値の関数で解除できます。
+
+- 出力は `stdout` と `stderr` に返し、成功時は `exitCode: 0` を返します。出力を返すと、パイプやリダイレクトにもそのままつながります。
+- ファイルには `ctx.fs` を使います。相対パスは `ctx.cwd` を基準とし、マウントの読み取り専用設定に従います。
+- 対話入力を使うときは `ctx.terminal` の有無を確認します。パイプからの入力は `ctx.stdin` で受け取ります。キャンセル可能な処理には `ctx.signal` を渡します。
+- `complete(args, ctx)` は、入力中の最後の単語を置き換える候補を返します。
+
 ## コマンド実行と入出力
 
 `exec(line, signal?, terminal?)` がコマンドを開始する。追加コマンドには引数、PWD、環境変数、確定済みの標準入力、中断シグナルを渡す。直接端末につながる場合は `WashTerminal` も渡す。ホストが実際の端末入力と表示を担当し、Washは入力を届ける条件と終了コードを管理する。

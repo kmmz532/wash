@@ -17,9 +17,11 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test test/shell.test.mjs"
   },
   "devDependencies": {
+    "tsx": "4.23.15",
     "typescript": "^7.0.2"
   }
 }

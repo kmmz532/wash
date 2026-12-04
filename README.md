@@ -15,7 +15,7 @@ const shell = await createJustBashShell({
 const { stdout, stderr, exitCode } = await shell.exec("ll /tmp");
 ```
 
-Git タグ（`v0.0.1` など）として配布します。利用側は `github:kmmz532/wash#v0.0.2` のようにタグを指定して固定します。エントリーポイントは TypeScript です。
+Git タグ（`v0.0.1` など）として配布します。利用側は `github:kmmz532/wash#v0.0.1` のようにタグを指定して固定します。エントリーポイントは TypeScript です。
 
 - `commands` で追加コマンド、`mounts` でホストのファイルシステムを渡せます。
 - `exec(line, signal, terminal)` に中断シグナルと対話端末を渡せます。パイプやリダイレクトの入力は文字列で受け取ります。
